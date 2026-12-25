@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dreamland — Trang Quản Trị (Admin)</title>
+<style>
+  :root { --bg:#161028; --card:#241b40; --border:rgba(255,212,133,0.45); --gold:#ffd485; --mint:#7ee7c6; --red:#ff758f; --txt:#f8f2ff; --muted:#bfb2dc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:radial-gradient(circle at top,#382663,#161028 60%); color:var(--txt); min-height:100vh; padding:14px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 4px; color:var(--gold); font-size:22px; }
+  .sub { color:var(--muted); font-size:12.5px; margin-bottom:14px; }
+  .card { background:var(--card); border:1.5px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+  .stat { background:rgba(16,11,32,0.7); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:10px; text-align:center; }
+  .stat .v { font-size:20px; font-weight:900; color:var(--mint); }
+  .stat .l { font-size:11.5px; color:var(--muted); }
+  input, select, textarea { width:100%; padding:9px 10px; border-radius:9px; border:1px solid rgba(255,255,255,0.22); background:#140e24; color:var(--txt); font-size:13px; margin-top:4px; }
+  button { padding:9px 14px; border-radius:10px; border:none; font-weight:800; font-size:13px; cursor:pointer; background:var(--gold); color:#24193d; }
+  button.mint { background:var(--mint); color:#0e3328; }
+  button.red { background:var(--red); color:#fff; padding:6px 10px; font-size:12px; }
+  button.sec { background:#45366e; color:var(--txt); }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .tab { background:#332656; color:var(--muted); padding:8px 14px; border-radius:999px; font-size:12.5px; }
+  .tab.active { background:var(--gold); color:#24193d; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid rgba(255,255,255,0.1); }
+  th { color:var(--gold); }
+  .scroll { overflow-x:auto; }
+  .msg { font-size:12.5px; font-weight:700; min-height:18px; margin-top:6px; }
+  .q-item { background:rgba(16,11,32,0.65); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:10px; margin-top:8px; font-size:12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛡️ Dreamland — Admin Panel</h1>
+  <div class="sub">Quản lý tài khoản, câu hỏi giáo dục & theo dõi máy chủ • Bảo vệ bằng <code>ADMIN_KEY</code></div>
+
+  <div class="card" id="login-card">
+    <b>Nhập mã quản trị (<code>ADMIN_KEY</code>)</b>
+    <div class="row" style="margin-top:8px">
+      <input id="admin-key" type="password" placeholder="Nhập ADMIN_KEY đã đặt trên Render..." style="flex:1;margin:0">
+      <button id="btn-login" type="button">Mở khóa</button>
+    </div>
+    <div class="msg" id="login-msg"></div>
+  </div>
+
+  <div id="dash" style="display:none">
+    <div class="grid" id="stats-grid" style="margin-bottom:12px"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="acc">👥 Tài khoản</button>
+      <button class="tab" data-tab="q">📚 Câu hỏi</button>
+      <button class="tab" data-tab="qs">📜 Nhiệm vụ</button>
+      <button class="tab sec" id="btn-refresh" type="button">🔄 Làm mới</button>
+    </div>
+
+    <div class="card" id="tab-acc">
+      <input id="search-acc" placeholder="Tìm theo tên, ID (DL-XXXXXX), Gmail hoặc lớp...">
+      <div class="scroll" style="margin-top:8px">
+        <table>
+          <thead><tr><th>ID</th><th>Tên</th><th>Lớp</th><th>Gmail</th><th>Cấp / 💎</th><th>Xu</th><th>Hành động</th></tr></thead>
+          <tbody id="acc-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="tab-q" style="display:none">
+      <b>➕ Thêm câu hỏi mới (tự đồng bộ vào game không cần sửa code)</b>
+      <div class="row" style="margin-top:8px">
+        <select id="q-sub" style="flex:1;margin:0">
+          <option value="math">Toán học</option><option value="science">Khoa học tự nhiên</option>
+          <option value="lit">Ngữ văn</option><option value="history">Lịch sử</option>
+          <option value="geo">Địa lí</option><option value="english">Tiếng Anh</option>
+          <option value="info">Tin học</option><option value="sky">Thiên văn (Đảo Mây)</option>
+          <option value="market">Chợ Đêm / Đố vui</option>
+        </select>
+        <select id="q-diff" style="width:140px;margin:0">
+          <option value="Dễ">Dễ</option><option value="Trung bình" selected>Trung bình</option><option value="Khó">Khó</option>
+        </select>
+      </div>
+      <textarea id="q-text" rows="2" placeholder="Nội dung câu hỏi..."></textarea>
+      <div class="grid" style="margin-top:4px">
+        <input id="q-o0" placeholder="Đáp án A">
+        <input id="q-o1" placeholder="Đáp án B">
+        <input id="q-o2" placeholder="Đáp án C">
+        <input id="q-o3" placeholder="Đáp án D">
+      </div>
+      <div class="row" style="margin-top:6px">
+        <select id="q-ans" style="width:140px;margin:0">
+          <option value="0">Đúng: A</option><option value="1">Đúng: B</option>
+          <option value="2">Đúng: C</option><option value="3">Đúng: D</option>
+        </select>
+        <input id="q-exp" placeholder="Giải thích ngắn gọn đáp án đúng..." style="flex:1;margin:0">
+      </div>
+      <button id="btn-add-q" class="mint" type="button" style="margin-top:8px">Lưu câu hỏi</button>
+      <div class="msg" id="q-msg"></div>
+      <div id="q-list" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="tab-qs" style="display:none">
+      <b>➕ Tạo nhiệm vụ bổ sung</b>
+      <div class="row" style="margin-top:8px">
+        <input id="qs-title" placeholder="Tên nhiệm vụ (vd: Ôn tập giữa kỳ Toán)" style="flex:1;margin:0">
+        <select id="qs-sub" style="width:140px;margin:0">
+          <option value="math">Toán</option><option value="science">KHTN</option>
+          <option value="lit">Ngữ văn</option><option value="history">Lịch sử</option>
+          <option value="geo">Địa lí</option><option value="english">Tiếng Anh</option>
+          <option value="info">Tin học</option>
+        </select>
+      </div>
+      <input id="qs-obj" placeholder="Mục tiêu (vd: Trả lời đúng 3 câu hỏi Toán chương II)">
+      <div class="row" style="margin-top:6px">
+        <input id="qs-lv" type="number" min="1" max="20" value="1" placeholder="Cấp mở khóa" style="width:110px;margin:0">
+        <input id="qs-exp" type="number" min="10" max="500" value="60" placeholder="EXP" style="width:110px;margin:0">
+        <input id="qs-coins" type="number" min="5" max="500" value="40" placeholder="Xu" style="width:110px;margin:0">
+        <button id="btn-add-qs" class="mint" type="button">Lưu nhiệm vụ</button>
+      </div>
+      <div class="msg" id="qs-msg"></div>
+      <div id="qs-list" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+<script>
+let KEY = '';
+let ACCOUNTS = [];
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = (url, opt={}) => fetch(url, { ...opt, headers: { 'Content-Type':'application/json', 'x-admin-key': KEY, ...(opt.headers||{}) } }).then(async r => ({ status: r.status, data: await r.json().catch(()=>({})) }));
+
+async function loadAll() {
+  const ov = await api('/api/admin/overview');
+  if (!ov.data.ok) {
+    document.getElementById('login-msg').style.color = '#ff758f';
+    document.getElementById('login-msg').textContent = ov.data.error || 'Không thể đăng nhập admin.';
+    return false;
+  }
+  document.getElementById('login-card').style.display = 'none';
+  document.getElementById('dash').style.display = 'block';
+  const d = ov.data;
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat"><div class="v">${d.totalAccounts}</div><div class="l">Tài khoản</div></div>
+    <div class="stat"><div class="v">${d.online}</div><div class="l">Đang online</div></div>
+    <div class="stat"><div class="v">${d.extraQuestions}</div><div class="l">Câu hỏi thêm</div></div>
+    <div class="stat"><div class="v" style="font-size:15px">${esc(d.dbMode)}</div><div class="l">Chế độ lưu trữ</div></div>`;
+  const accRes = await api('/api/admin/accounts');
+  ACCOUNTS = accRes.data.accounts || [];
+  renderAccounts();
+  const qRes = await api('/api/admin/questions');
+  renderQuestions(qRes.data.questions || []);
+  const qsRes = await api('/api/admin/quests');
+  renderQuests(qsRes.data.quests || []);
+  return true;
+}
+
+function renderAccounts() {
+  const kw = (document.getElementById('search-acc').value || '').trim().toLowerCase();
+  const rows = ACCOUNTS.filter(a => !kw || [a.username,a.playerId,a.googleEmail,a.cls].some(x => String(x||'').toLowerCase().includes(kw)));
+  document.getElementById('acc-body').innerHTML = rows.map(a => `<tr>
+    <td><b>${esc(a.playerId)}</b></td><td>${esc(a.username)}</td><td>${esc(a.cls)}</td>
+    <td>${esc(a.googleEmail)}</td><td>Lv.${a.level} • ${a.crystals}/7💎</td><td>${a.coins}</td>
+    <td>
+      <button class="sec" style="padding:5px 8px;font-size:11px" data-coin="${esc(a.key)}" data-cur="${a.coins}">+50 Xu</button>
+      <button class="sec" style="padding:5px 8px;font-size:11px" data-ban="${esc(a.key)}" data-b="${a.banned?'0':'1'}">${a.banned?'Mở':'Khóa'}</button>
+      <button class="red" data-delacc="${esc(a.key)}">Xóa</button>
+    </td></tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">Không có tài khoản khớp.</td></tr>';
+  document.querySelectorAll('[data-coin]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.coin; const next = (Number(b.dataset.cur) || 0) + 50;
+    const r = await api('/api/admin/accounts/' + encodeURIComponent(k), { method:'PATCH', body: JSON.stringify({ coins: next }) });
+    if (r.data.ok) loadAll();
+  }));
+  document.querySelectorAll('[data-ban]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.ban; const banned = b.dataset.b === '1';
+    const r = await api('/api/admin/accounts/' + encodeURIComponent(k), { method:'PATCH', body: JSON.stringify({ banned }) });
+    if (r.data.ok) loadAll();
+  }));
+  document.querySelectorAll('[data-delacc]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.delacc;
+    const r = await api('/api/admin/accounts/' + encodeURIComponent(k), { method:'DELETE' });
+    if (r.data.ok) loadAll();
+  }));
+}
+
+function renderQuestions(list) {
+  document.getElementById('q-list').innerHTML = list.map(q => `<div class="q-item">
+    <div class="row" style="justify-content:space-between">
+      <b>[${esc(q.sub)} • ${esc(q.diff)}] ${esc(q.q)}</b>
+      <button class="red" data-delq="${esc(q.id)}">Xóa</button>
+    </div>
+    <div style="color:var(--muted);margin-top:4px">${(q.opts||[]).map((o,i)=>`${String.fromCharCode(65+i)}. ${esc(o)}${i===q.ans?' ✅':''}`).join(' &nbsp;|&nbsp; ')}</div>
+    <div style="color:var(--mint);margin-top:3px">💡 ${esc(q.exp)}</div>
+  </div>`).join('') || '<div style="color:var(--muted);font-size:12px">Chưa có câu hỏi bổ sung nào (game vẫn có sẵn 94 câu gốc).</div>';
+  document.querySelectorAll('[data-delq]').forEach(b => b.addEventListener('click', async () => {
+    await api('/api/admin/questions/' + encodeURIComponent(b.dataset.delq), { method:'DELETE' });
+    loadAll();
+  }));
+}
+
+document.getElementById('btn-login').addEventListener('click', () => { KEY = document.getElementById('admin-key').value.trim(); loadAll(); });
+document.getElementById('btn-refresh').addEventListener('click', loadAll);
+document.getElementById('search-acc').addEventListener('input', renderAccounts);
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById('tab-acc').style.display = b.dataset.tab === 'acc' ? 'block' : 'none';
+  document.getElementById('tab-q').style.display = b.dataset.tab === 'q' ? 'block' : 'none';
+  document.getElementById('tab-qs').style.display = b.dataset.tab === 'qs' ? 'block' : 'none';
+}));
+document.getElementById('btn-add-q').addEventListener('click', async () => {
+  const msg = document.getElementById('q-msg');
+  const payload = {
+    sub: document.getElementById('q-sub').value,
+    diff: document.getElementById('q-diff').value,
+    q: document.getElementById('q-text').value.trim(),
+    opts: [0,1,2,3].map(i => document.getElementById('q-o'+i).value.trim()),
+    ans: Number(document.getElementById('q-ans').value),
+    exp: document.getElementById('q-exp').value.trim()
+  };
+  const r = await api('/api/admin/questions', { method:'POST', body:JSON.stringify(payload) });
+  if (!r.data.ok) { msg.style.color = '#ff758f'; msg.textContent = r.data.error || 'Lỗi lưu câu hỏi.'; return; }
+  msg.style.color = '#7ee7c6'; msg.textContent = '✅ Đã thêm câu hỏi mới!';
+  ['q-text','q-o0','q-o1','q-o2','q-o3','q-exp'].forEach(id => document.getElementById(id).value = '');
+  loadAll();
+});
+
+function renderQuests(list) {
+  document.getElementById('qs-list').innerHTML = list.map(q => `<div class="q-item">
+    <div class="row" style="justify-content:space-between">
+      <b>[${esc(q.sub)} • Cấp ${q.minLv}] ${esc(q.title)}</b>
+      <button class="red" data-delqs="${esc(q.id)}">Xóa</button>
+    </div>
+    <div style="color:var(--muted);margin-top:3px">${esc(q.obj)}</div>
+    <div style="color:var(--mint);margin-top:3px">Thưởng: +${q.exp} EXP • +${q.coins} Xu</div>
+  </div>`).join('') || '<div style="color:var(--muted);font-size:12px">Chưa có nhiệm vụ bổ sung nào (game vẫn có sẵn 30 nhiệm vụ gốc).</div>';
+  document.querySelectorAll('[data-delqs]').forEach(b => b.addEventListener('click', async () => {
+    await api('/api/admin/quests/' + encodeURIComponent(b.dataset.delqs), { method:'DELETE' });
+    loadAll();
+  }));
+}
+document.getElementById('btn-add-qs')?.addEventListener('click', async () => {
+  const msg = document.getElementById('qs-msg');
+  const payload = {
+    title: document.getElementById('qs-title').value.trim(),
+    obj: document.getElementById('qs-obj').value.trim(),
+    sub: document.getElementById('qs-sub').value,
+    minLv: Number(document.getElementById('qs-lv').value || 1),
+    exp: Number(document.getElementById('qs-exp').value || 60),
+    coins: Number(document.getElementById('qs-coins').value || 40)
+  };
+  const r = await api('/api/admin/quests', { method:'POST', body: JSON.stringify(payload) });
+  if (!r.data.ok) { msg.style.color = '#ff758f'; msg.textContent = r.data.error || 'Lỗi lưu nhiệm vụ.'; return; }
+  msg.style.color = '#7ee7c6'; msg.textContent = '✅ Đã thêm nhiệm vụ mới!';
+  document.getElementById('qs-title').value = '';
+  document.getElementById('qs-obj').value = '';
+  loadAll();
+});
+</script>
+</body>
+</html>
